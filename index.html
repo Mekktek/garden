@@ -126,6 +126,7 @@ body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-f
 .pct,.meta{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .name{color:#fff8e6;text-shadow:0 1px 2px rgba(0,0,0,.7)}
    .name{grid-column:1/4;grid-row:1}.pct{grid-column:1/4;grid-row:1;justify-self:center}.meta{grid-column:2/4;text-align:center}
+   #importFile{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -151,23 +152,32 @@ body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-f
     </div>
   </section>
 
-  <section class="panel settings" id="settingsPanel" aria-labelledby="setTab" hidden>
-    <div class="tab" id="setTab">Settings</div>
-      <div class="row">
-      <button id="add" type="button">Add need</button>
-      <button id="editBtn" type="button">Edit and reorder</button>
-      <button id="aesBtn" type="button" aria-expanded="false" aria-controls="aesPanel">Aesthetics</button>
-      <button id="saveBtn" class="go" type="button">Save settings</button>
-    </div>
-    <div id="aesPanel" class="aes" hidden></div>
+<section class="panel settings" id="settingsPanel" aria-labelledby="setTab" hidden>
+  <div class="tab" id="setTab">Settings</div>
+  <div class="row">
+    <button id="needsBtn" type="button" aria-expanded="false" aria-controls="needsMenu">Needs</button>
+    <button id="aesBtn" type="button" aria-expanded="false" aria-controls="aesPanel">Aesthetics</button>
+  </div>
+  <div id="needsMenu" class="row" hidden>
+    <button id="add" type="button">Add need</button>
+    <button id="editBtn" type="button">Edit / reorder</button>
+  </div>
+  <div id="aesPanel" class="aes" hidden>
     <div class="row"><label for="op">See-through</label><input id="op" type="range" min="0.3" max="1" step="0.05"><label>Solid</label></div>
-    <hr class="divider">
-    <div class="row">
-      <button id="exportBtn" class="small" type="button">Export data</button>
-      <label class="filebtn small">Import data<input id="importFile" type="file" accept="application/json,.json"></label>
-    </div>
-    <p class="tip">Everything saves automatically on this device. Export a backup file now and then, and import it to restore or move to a new phone.</p>
-  </section>
+    <div id="aesList"></div>
+  </div>
+  <hr class="divider">
+  <div class="row">
+    <button id="dataBtn" class="small" type="button" aria-expanded="false" aria-controls="dataMenu">Export / Import data</button>
+    <button id="saveBtn" class="go small" type="button">Save settings</button>
+  </div>
+  <div id="dataMenu" class="row" hidden>
+    <button id="exportBtn" class="small" type="button">Export backup</button>
+    <button id="importBtn" class="small" type="button">Import backup</button>
+    <input id="importFile" type="file" accept="application/json,.json">
+  </div>
+  <p class="tip">Everything saves automatically on this device. Export a backup file now and then, and import it to restore or move to a new phone.</p>
+</section>
   <footer>Needs Garden · saved on this device</footer>
 </main>
 <div id="toast" role="status"><span id="toastText"></span><button id="undo" type="button">Undo</button></div>
@@ -355,8 +365,12 @@ applyBg();render();
 try{localStorage.removeItem(PKEY)}catch(e){}
 const setBtn=document.getElementById('settingsBtn'),setPanel=document.getElementById('settingsPanel');
 setBtn.onclick=()=>{const open=setPanel.hidden;setPanel.hidden=!open;setBtn.setAttribute('aria-expanded',open);setBtn.textContent=open?'Close settings':'Settings';if(open)setPanel.scrollIntoView({behavior:'smooth',block:'start'})};
+const togglePanel=(btn,el)=>{btn.onclick=()=>{const open=el.hidden;el.hidden=!open;btn.setAttribute('aria-expanded',open)}};
+togglePanel(document.getElementById('needsBtn'),document.getElementById('needsMenu'));
+togglePanel(document.getElementById('dataBtn'),document.getElementById('dataMenu'));
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
 const aesBtn=document.getElementById('aesBtn'),aesPanel=document.getElementById('aesPanel');
-function renderAes(){if(aesPanel.hidden)return;aesPanel.innerHTML=needs.map(n=>`<div class="aesrow" data-id="${esc(n.id)}"><span class="badge">${n.img?`<img src="${esc(n.img)}" alt="">`:`<svg viewBox="0 0 24 24">${ICONS[n.icon]||ICONS.leaf}</svg>`}</span><span class="name">${esc(n.name)}</span><select data-f="icon" aria-label="Icon for ${esc(n.name)}">${Object.keys(ICONS).map(k=>`<option value="${k}"${k===n.icon?' selected':''}>${k}</option>`).join('')}</select><label class="filebtn small">Upload icon<input type="file" accept="image/*"></label>${n.img?'<button class="small" type="button" data-act="noimg">Built-in</button>':''}</div>`).join('')||'<p class="tip">Add a need first.</p>'}
+function renderAes(){if(aesPanel.hidden)return;document.getElementById('aesList').innerHTML=needs.map(n=>`<div class="aesrow" data-id="${esc(n.id)}"><span class="badge">${n.img?`<img src="${esc(n.img)}" alt="">`:`<svg viewBox="0 0 24 24">${ICONS[n.icon]||ICONS.leaf}</svg>`}</span><span class="name">${esc(n.name)}</span><select data-f="icon" aria-label="Icon for ${esc(n.name)}">${Object.keys(ICONS).map(k=>`<option value="${k}"${k===n.icon?' selected':''}>${k}</option>`).join('')}</select><label class="filebtn small">Upload icon<input type="file" accept="image/*"></label>${n.img?'<button class="small" type="button" data-act="noimg">Built-in</button>':''}</div>`).join('')||'<p class="tip">Add a need first.</p>'}
 aesBtn.onclick=()=>{const open=aesPanel.hidden;aesPanel.hidden=!open;aesBtn.setAttribute('aria-expanded',open);aesBtn.textContent=open?'Close aesthetics':'Aesthetics';renderAes()};
 aesPanel.addEventListener('change',e=>{cconst inp=e.target;if(inp.dataset.f==='icon'){const n=needs.find(x=>x.id===inp.closest('.aesrow').dataset.id);if(n){n.icon=inp.value;delete n.img;save();render();renderAes()}return}if(inp.type!=='file')return;
 n=needs.find(x=>x.id===inp.closest('.aesrow').dataset.id),file=inp.files[0];inp.value='';if(!n||!file)return;
