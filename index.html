@@ -207,8 +207,7 @@ function meadow(){let r=11;const rnd=()=>(r=(r*9301+49297)%233280)/233280;const 
  <path d="M0 500Q250 450 520 500T1000 480V1000H0Z" fill="#9cc274"/><path d="M0 640Q300 580 600 630T1000 610V1000H0Z" fill="#86b061"/>
  <path d="M380 1000Q460 820 620 700T1000 600V700Q760 760 640 860T520 1000Z" fill="#8ec5d6"/><path d="M0 790Q350 730 700 800T1000 780V1000H0Z" fill="#73a050" opacity=".7"/>${f}</svg>`}
 const bg=document.getElementById('bg');
-function applyBg(){let p=null;try{p=localStorage.getItem(PKEY)}catch(e){}
- if(p){bg.innerHTML='';bg.style.backgroundImage=`url("${p.replace(/"/g,'')}")`}else{bg.style.backgroundImage='';bg.innerHTML=meadow()}}
+function applyBg(){let p=null;try{p=localStorage.getItem(PKEY)}catch(e){} if(p){bg.innerHTML='';bg.style.backgroundImage=`url("${p.replace(/"/g,'')}")`}else{bg.innerHTML='';bg.style.backgroundImage='url("background.jpg")'}}
 
 const list=document.getElementById('list');
 function render(anim){
