@@ -72,8 +72,9 @@ display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:4px 10px;align-it
 .name{font:600 18px/1.15 Fredoka,Nunito,sans-serif}
 .pct{font:700 15px Fredoka,Nunito,sans-serif;color:var(--soft);white-space:nowrap}
 .barrow{grid-column:2/4;display:flex;gap:8px;align-items:center}
-.bar{flex:1;height:30px;border-radius:10px;background:var(--track);border:3px solid var(--woodD);position:relative;overflow:hidden;touch-action:none;cursor:ew-resize;
+.bar{flex:1;height:30px;border-radius:10px;background:var(--track);border:3px solid var(--woodD);position:relative;overflow:hidden;touch-action:pan-y;cursor:pointer;
 box-shadow:inset 0 3px 0 rgba(0,0,0,.35)}
+.bar.holding{outline:3px solid var(--honey);outline-offset:2px}
 .bar:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
 .fill{position:absolute;inset:0 auto 0 0;border-radius:6px;opacity:calc(var(--o)*.4 + .6);
 background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,0) 45%,rgba(0,0,0,.12)),var(--c);box-shadow:inset 0 -3px 0 var(--cd)}
@@ -100,7 +101,7 @@ input[type=text],input[type=number],select{font:700 16px Nunito,system-ui,sans-s
 .edit label{font-size:13px;color:var(--soft);display:flex;align-items:center;gap:6px}
 .del{background:linear-gradient(#f3a29b,var(--berry));color:#fff;border-color:var(--berryD);box-shadow:0 4px 0 var(--berryD)}
 .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:16px}
-.settings{padding:44px 16px 16px;display:grid;gap:12px}
+.settings[hidden]{display:none}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .row label{font-size:14px;color:var(--soft)}
 .row label.filebtn{color:var(--woodD);font-size:16px}.row label.filebtn.small{font-size:14px}
@@ -143,16 +144,17 @@ footer{text-align:center;font:600 14px Fredoka,Nunito,sans-serif;color:var(--cre
 
   <section class="panel needs" aria-labelledby="needsTab">
     <div class="tab" id="needsTab">Needs</div>
-    <p class="hint">Drag a bar to set it · tap + to fill · long-press to edit</p>
+    <p class="hint">Hold a bar, then slide to set it · tap + to fill · long-press to edit</p>
     <ul id="list"></ul>
     <div class="actions">
       <button id="add" type="button">Add need</button>
       <button id="editBtn" type="button">Edit and reorder</button>
       <button id="all" class="go" type="button">Fill all</button>
+      <button id="settingsBtn" type="button" aria-expanded="false" aria-controls="settingsPanel">Settings</button>
     </div>
   </section>
 
-  <section class="panel settings" aria-labelledby="setTab">
+  <section class="panel settings" id="settingsPanel" aria-labelledby="setTab" hidden>
     <div class="tab" id="setTab">Settings</div>
     <div class="row"><label for="op">See-through</label><input id="op" type="range" min="0.3" max="1" step="0.05"><label>Solid</label></div>
     <hr class="divider">
@@ -242,11 +244,17 @@ function toast(msg,undo=true,fn=null){undoFn=fn;document.getElementById('toastTe
 const pctFrom=(bar,x)=>{const r=bar.getBoundingClientRect();return Math.round(Math.max(0,Math.min(100,(x-r.left)/r.width*100))/5)*5};
 function paint(bar,p){const[c,cd]=tone(p),f=bar.querySelector('.fill');f.style.width=p+'%';f.style.setProperty('--c',c);f.style.setProperty('--cd',cd);
  bar.querySelector('.knob').style.left=p+'%';bar.setAttribute('aria-valuenow',p);bar.closest('.need').querySelector('.pct').textContent=p+'%'}
-list.addEventListener('pointerdown',e=>{const bar=e.target.closest('.bar');if(!bar||e.button>0)return;e.preventDefault();
- const id=bar.closest('.need').dataset.id;dragging={id,bar,before:JSON.stringify(needs),p:pctFrom(bar,e.clientX)};
- bar.setPointerCapture(e.pointerId);bar.classList.add('dragging');bar.querySelector('.fill').classList.remove('anim');paint(bar,dragging.p)});
-list.addEventListener('pointermove',e=>{if(!dragging)return;dragging.p=pctFrom(dragging.bar,e.clientX);paint(dragging.bar,dragging.p)});
-const endDrag=()=>{if(!dragging)return;const n=needs.find(x=>x.id===dragging.id);if(n){undoState=dragging.before;setLevel(n,dragging.p);save();toast(n.name+' set to '+dragging.p+'%')}
+let holdTimer=null,holdStart=null;
+list.addEventListener('pointerdown',e=>{const bar=e.target.closest('.bar');if(!bar||e.button>0)return;
+ holdStart={x:e.clientX,y:e.clientY,id:e.pointerId};bar.classList.add('holding');
+ holdTimer=setTimeout(()=>{holdTimer=null;bar.classList.remove('holding');
+  const id=bar.closest('.need').dataset.id;dragging={id,bar,before:JSON.stringify(needs),p:pctFrom(bar,holdStart.x)};
+  try{bar.setPointerCapture(holdStart.id)}catch(_){}try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+  bar.classList.add('dragging');bar.querySelector('.fill').classList.remove('anim');paint(bar,dragging.p)},400)});
+const cancelHold=()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null}list.querySelectorAll('.bar.holding').forEach(b=>b.classList.remove('holding'))};
+list.addEventListener('pointermove',e=>{if(holdTimer&&holdStart&&Math.hypot(e.clientX-holdStart.x,e.clientY-holdStart.y)>10)cancelHold();
+ if(!dragging)return;dragging.p=pctFrom(dragging.bar,e.clientX);paint(dragging.bar,dragging.p)});
+const endDrag=()=>{cancelHold();if(!dragging)return;const n=needs.find(x=>x.id===dragging.id);if(n){undoState=dragging.before;setLevel(n,dragging.p);save();toast(n.name+' set to '+dragging.p+'%')}
  dragging=null;render()};
 list.addEventListener('pointerup',endDrag);list.addEventListener('pointercancel',endDrag);
 list.addEventListener('keydown',e=>{const bar=e.target.closest('.bar');if(!bar)return;const n=needs.find(x=>x.id===bar.closest('.need').dataset.id);if(!n)return;
@@ -322,6 +330,8 @@ document.getElementById('importFile').addEventListener('change',e=>{const file=e
 window.addEventListener('pagehide',()=>{save();saveS()});
 
 applyBg();render();
+const setBtn=document.getElementById('settingsBtn'),setPanel=document.getElementById('settingsPanel');
+setBtn.onclick=()=>{const open=setPanel.hidden;setPanel.hidden=!open;setBtn.setAttribute('aria-expanded',open);setBtn.textContent=open?'Close settings':'Settings';if(open)setPanel.scrollIntoView({behavior:'smooth',block:'start'})};
 setInterval(()=>{if(!openIds.size&&!dragging)render();else hud()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!openIds.size&&!dragging)render()});
 }
