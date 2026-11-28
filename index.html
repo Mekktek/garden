@@ -126,6 +126,14 @@ body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-f
 .pct,.meta{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .name{color:#fff8e6;text-shadow:0 1px 2px rgba(0,0,0,.7)}
    .name{grid-column:1/4;grid-row:1}.pct{grid-column:1/4;grid-row:1;justify-self:center}.meta{grid-column:2/4;text-align:center}
+   #importFile{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+[hidden]{display:none!important}
+.aesrow .name{color:var(--ink);text-shadow:none;flex:1 1 90px}
+.aesitem{display:grid;gap:8px}
+.pickbtn{min-height:50px;padding:0;flex:0 0 50px;cursor:pointer}
+.badge img{width:100%;height:100%;object-fit:contain;display:block}
+.iconpick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border-radius:14px;background:var(--parch2);border:2px solid var(--woodL)}
+.iconopt{width:50px;height:50px;padding:0;flex:0 0 50px}.iconopt img{width:100%;height:100%;object-fit:contain}.iconopt svg{width:26px;height:26px}.iconopt.on{outline:3px solid var(--honey);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -143,9 +151,9 @@ body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-f
     <div class="titleedit" id="titleEdit"><input id="titleInput" type="text" maxlength="40" aria-label="Garden title"><button id="titleDone" class="go" type="button">Save</button></div>
   </section>
 
-<section class="needs" aria-label="Needs">
+  <section class="needs" aria-label="Needs">
     <ul id="list"></ul>
-       <p class="hint">Hold a bar, then slide to set it · tap + or − to change by 10 · long-press to edit</p>
+    <p class="hint">Hold a bar, then slide to set it · tap + or − to change by 10 · long-press to edit</p>
     <div class="actions">
       <button id="settingsBtn" type="button" aria-expanded="false" aria-controls="settingsPanel">Settings</button>
     </div>
@@ -153,18 +161,27 @@ body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-f
 
   <section class="panel settings" id="settingsPanel" aria-labelledby="setTab" hidden>
     <div class="tab" id="setTab">Settings</div>
-      <div class="row">
-      <button id="add" type="button">Add need</button>
-      <button id="editBtn" type="button">Edit and reorder</button>
+    <div class="row">
+      <button id="needsBtn" type="button" aria-expanded="false" aria-controls="needsMenu">Needs</button>
       <button id="aesBtn" type="button" aria-expanded="false" aria-controls="aesPanel">Aesthetics</button>
-      <button id="saveBtn" class="go" type="button">Save settings</button>
     </div>
-    <div id="aesPanel" class="aes" hidden></div>
-    <div class="row"><label for="op">See-through</label><input id="op" type="range" min="0.3" max="1" step="0.05"><label>Solid</label></div>
+    <div id="needsMenu" class="row" hidden>
+      <button id="add" type="button">Add need</button>
+      <button id="editBtn" type="button">Edit / reorder</button>
+    </div>
+    <div id="aesPanel" class="aes" hidden>
+      <div class="row"><label for="op">See-through</label><input id="op" type="range" min="0.3" max="1" step="0.05"><label>Solid</label></div>
+      <div id="aesList"></div>
+    </div>
     <hr class="divider">
     <div class="row">
-      <button id="exportBtn" class="small" type="button">Export data</button>
-      <label class="filebtn small">Import data<input id="importFile" type="file" accept="application/json,.json"></label>
+      <button id="dataBtn" class="small" type="button" aria-expanded="false" aria-controls="dataMenu">Export / Import data</button>
+      <button id="saveBtn" class="go small" type="button">Save settings</button>
+    </div>
+    <div id="dataMenu" class="row" hidden>
+      <button id="exportBtn" class="small" type="button">Export backup</button>
+      <button id="importBtn" class="small" type="button">Import backup</button>
+      <input id="importFile" type="file" accept="application/json,.json">
     </div>
     <p class="tip">Everything saves automatically on this device. Export a backup file now and then, and import it to restore or move to a new phone.</p>
   </section>
@@ -192,37 +209,33 @@ const KEY='needs-garden-v1',SKEY='needs-garden-settings',PKEY='needs-garden-phot
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f}catch(e){return f}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-let undoFn=null,needs=get(KEY,null),settings=Object.assign({o:.82,title:'My needs garden'},get(SKEY,{})),undoState=null,toastTimer,openIds=new Set(),dragging=null;
+let undoFn=null,needs=get(KEY,null),settings=Object.assign({o:.82,title:'My needs garden'},get(SKEY,{})),undoState=null,toastTimer,openIds=new Set(),dragging=null,pickId=null,iconOpts=[];
 if(!Array.isArray(needs)||!needs.length){const now=Date.now();needs=DEFAULTS.map((n,i)=>({...n,id:'n'+i,last:now-n.hours*36e5*.3}))}
-const save=()=>{if(!put(KEY,needs))toast('Could not save – phone storage may be full',false)},saveS=()=>{if(!put(SKEY,settings))toast('Could not save settings',false)};
+const save=()=>{if(!put(KEY,needs))toast('Could not save – phone storage may be full',false)};
+const saveS=()=>{if(!put(SKEY,settings))toast('Could not save settings',false)};
 const level=n=>Math.max(0,Math.min(100,100-(Date.now()-n.last)/(n.hours*36e5)*100));
 const setLevel=(n,p)=>{n.last=Date.now()-(100-p)/100*n.hours*36e5};
 const tone=p=>p>60?['var(--leaf)','var(--leafD)']:p>30?['var(--honey)','var(--honeyD)']:['var(--berry)','var(--berryD)'];
-function ago(n){const m=Math.round((Date.now()-n.last)/6e4);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);return h<48?h+' h ago':Math.round(h/24)+' days ago'}
 const until=n=>{const h=level(n)/100*n.hours;return h<=0?'empty now':h<1?'empty in '+Math.round(h*60)+' min':'empty in '+(h<10?h.toFixed(1):Math.round(h))+' h'};
+const iconSvg=(n)=>`<svg viewBox="0 0 24 24">${ICONS[n.icon]||ICONS.leaf}</svg>`;
+const iconHtml=(n)=>n.img?`<img src="${esc(n.img)}" alt="">`:iconSvg(n);
 
-function meadow(){let r=11;const rnd=()=>(r=(r*9301+49297)%233280)/233280;const cols=['#fff6dc','#f0b94a','#e0736a','#c9a7e0','#ffffff'];let f='';
- for(let i=0;i<220;i++){const y=520+rnd()*480,x=rnd()*1000,s=2+(y-520)/480*6;f+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${s.toFixed(1)}" fill="${cols[Math.floor(rnd()*5)]}"/>`}
- let t='';for(let i=0;i<14;i++){const x=i*75+rnd()*30,h=120+rnd()*90,y=470+rnd()*40;t+=`<path d="M${x} ${y}l28 -${h} 28 ${h}Z" fill="${i%2?'#3f6b4a':'#4f7f55'}"/>`}
- return`<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><rect width="1000" height="1000" fill="#cfe3b8"/><circle cx="800" cy="200" r="80" fill="#fff3cf"/>${t}
- <path d="M0 500Q250 450 520 500T1000 480V1000H0Z" fill="#9cc274"/><path d="M0 640Q300 580 600 630T1000 610V1000H0Z" fill="#86b061"/>
- <path d="M380 1000Q460 820 620 700T1000 600V700Q760 760 640 860T520 1000Z" fill="#8ec5d6"/><path d="M0 790Q350 730 700 800T1000 780V1000H0Z" fill="#73a050" opacity=".7"/>${f}</svg>`}
 const bg=document.getElementById('bg');
-function applyBg(){let p=null; if(p){bg.innerHTML='';bg.style.backgroundImage=`url("${p.replace(/"/g,'')}")`}else{bg.innerHTML='';bg.style.backgroundImage='url("background.jpeg")'}}
+function applyBg(){bg.innerHTML='';bg.style.backgroundImage='url("background.jpeg")'}
 
 const list=document.getElementById('list');
 function render(anim){
  if(!needs.length){list.innerHTML='<li class="empty">No needs yet. Add one to start.</li>';hud();return}
  list.innerHTML=needs.map((n,i)=>{const p=level(n),[c,cd]=tone(p);return`<li class="need${openIds.has(n.id)?' open':''}" data-id="${esc(n.id)}">
-  <span class="badge"><svg viewBox="0 0 24 24">${ICONS[n.icon]||ICONS.leaf}</svg></span>
+  <span class="badge">${iconHtml(n)}</span>
   <span class="name">${esc(n.name)}</span><span class="pct">${Math.round(p)}%</span>
   <div class="barrow">
    <button class="plus" type="button" data-act="dec" aria-label="Lower ${esc(n.name)} by 10">−</button><div class="bar" role="slider" tabindex="0" aria-label="${esc(n.name)} level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p)}">
     <div class="fill${anim?' anim':''}" style="width:${p}%;--c:${c};--cd:${cd}"></div><div class="ticks"></div><div class="knob" style="left:${p}%"></div></div>
-<button class="plus go" type="button" data-act="inc" aria-label="Raise ${esc(n.name)} by 10">+</button>
+   <button class="plus go" type="button" data-act="inc" aria-label="Raise ${esc(n.name)} by 10">+</button>
    <span class="order"><button type="button" data-act="up" aria-label="Move ${esc(n.name)} up"${i===0?' disabled':''}>${UP}</button><button type="button" data-act="down" aria-label="Move ${esc(n.name)} down"${i===needs.length-1?' disabled':''}>${DOWN}</button></span>
   </div>
-<span class="meta">${until(n)}</span>
+  <span class="meta">${until(n)}</span>
   <div class="edit">
    <input type="text" value="${esc(n.name)}" data-f="name" aria-label="Name" maxlength="24">
    <label>Full to empty in <input type="number" min="0.5" step="0.5" value="${n.hours}" data-f="hours" aria-label="Hours from full to empty"> h</label>
@@ -230,6 +243,7 @@ function render(anim){
   </div></li>`}).join('');
  hud();
 }
+
 const MOODS={happy:'happy.png',okay:'okay.png',sad:'sad.png',tired:'tired.png',thirsty:'thirsty.png',hangry:'hangry.png',social:'social.png',smelly:'smelly.png'};
 const lv=names=>{const n=needs.find(x=>names.includes(x.name.trim().toLowerCase()));return n?level(n):null};
 const under=(names,t)=>{const v=lv(names);return v!==null&&v<t};
@@ -241,11 +255,11 @@ function drawPerson(avg){let k;
  else if((lv(['social'])??0)>=75)k='social';
  else k=avg>75?'happy':avg>40?'okay':'sad';
  const el=document.getElementById('pot');if(el.dataset.k!==k){el.src=MOODS[k];el.dataset.k=k;el.alt='Feeling '+k}return k}
-   function hud(){
-  const avg=needs.length?needs.reduce((a,n)=>a+level(n),0)/needs.length:0;
+function hud(){
+ const avg=needs.length?needs.reduce((a,n)=>a+level(n),0)/needs.length:0;
  const k=drawPerson(avg);
  const low=needs.filter(n=>level(n)<30).map(n=>n.name);
-const SAY={
+ const SAY={
   happy:'Ready for adventure!',
   okay:'Pottering along nicely.',
   sad:'Feeling a bit low… be gentle with me.',
@@ -293,6 +307,7 @@ function longPress(el,fn){let timer=null,x=0,y=0,tgt=null;
  ['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,cancel));
  el.addEventListener('contextmenu',e=>{if(!e.target.closest('input,select'))e.preventDefault()})}
 longPress(list,e=>{const li=e.target.closest('.need');if(!li)return;openIds.add(li.dataset.id);render();list.querySelector(`[data-id="${CSS.escape(li.dataset.id)}"] input`)?.focus()});
+
 const titleEl=document.getElementById('title'),titleEdit=document.getElementById('titleEdit'),titleInput=document.getElementById('titleInput');
 titleEl.textContent=settings.title;
 longPress(document.getElementById('plank'),()=>{titleInput.value=titleEl.textContent;titleEdit.classList.add('on');titleInput.focus();titleInput.select()});
@@ -302,7 +317,6 @@ document.getElementById('titleDone').onclick=saveTitle;titleInput.addEventListen
 list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  const id=b.closest('.need').dataset.id,i=needs.findIndex(x=>x.id===id),n=needs[i];if(!n)return;const act=b.dataset.act;
  if(act==='inc'||act==='dec'){undoState=JSON.stringify(needs);const p=Math.max(0,Math.min(100,Math.round(level(n))+(act==='inc'?10:-10)));setLevel(n,p);save();render(true);toast(n.name+' now '+p+'%')}
-                                  if(act==='fill'){undoState=JSON.stringify(needs);n.last=Date.now();save();render(true);toast(n.name+' filled')}
  if(act==='del'){undoState=JSON.stringify(needs);needs.splice(i,1);openIds.delete(id);save();render();toast(n.name+' removed')}
  if(act==='close'){openIds.delete(id);render()}
  if(act==='up'||act==='down'){const j=act==='up'?i-1:i+1;if(j<0||j>=needs.length)return;[needs[i],needs[j]]=[needs[j],needs[i]];save();render();
@@ -312,15 +326,40 @@ list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
 list.addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const n=needs.find(x=>x.id===e.target.closest('.need').dataset.id);if(!n)return;
  if(f==='name')n.name=e.target.value.trim()||n.name;
  if(f==='hours'){const v=parseFloat(e.target.value);if(v>0){const p=level(n);n.hours=v;setLevel(n,p)}}
- if(f==='icon')n.icon=e.target.value;save();render()});
+ save();render()});
+
+/* settings panel */
+const setBtn=document.getElementById('settingsBtn'),setPanel=document.getElementById('settingsPanel');
+setBtn.onclick=()=>{const open=setPanel.hidden;setPanel.hidden=!open;setBtn.setAttribute('aria-expanded',open);setBtn.textContent=open?'Close settings':'Settings';if(open)setPanel.scrollIntoView({behavior:'smooth',block:'start'})};
+const togglePanel=(btn,el)=>{btn.onclick=()=>{const open=el.hidden;el.hidden=!open;btn.setAttribute('aria-expanded',open)}};
+togglePanel(document.getElementById('needsBtn'),document.getElementById('needsMenu'));
+togglePanel(document.getElementById('dataBtn'),document.getElementById('dataMenu'));
+
 const editBtn=document.getElementById('editBtn');
-editBtn.onclick=()=>{const allOpen=needs.length&&needs.every(n=>openIds.has(n.id));openIds=allOpen?new Set():new Set(needs.map(n=>n.id));editBtn.textContent=allOpen?'Edit and reorder':'Done editing';render()};
+editBtn.onclick=()=>{const allOpen=needs.length&&needs.every(n=>openIds.has(n.id));openIds=allOpen?new Set():new Set(needs.map(n=>n.id));editBtn.textContent=allOpen?'Edit / reorder':'Done editing';render()};
 document.getElementById('add').onclick=()=>{const id='n'+Date.now();needs.push({id,name:'New need',icon:'leaf',hours:24,last:Date.now()});openIds.add(id);save();render();
  const inp=list.lastElementChild.querySelector('input');if(inp){inp.focus();inp.select()}};
 document.getElementById('undo').onclick=()=>{if(undoFn){undoFn();undoFn=null}else if(undoState){needs=JSON.parse(undoState);undoState=null;save();render(true)}document.getElementById('toast').style.display='none'};
 
 const op=document.getElementById('op'),setO=v=>document.documentElement.style.setProperty('--o',v);
 op.value=settings.o;setO(settings.o);op.addEventListener('input',()=>{settings.o=+op.value;setO(op.value);saveS()});
+
+/* aesthetics: icons in use, uploads, defaults */
+const aesBtn=document.getElementById('aesBtn'),aesPanel=document.getElementById('aesPanel'),aesList=document.getElementById('aesList');
+function renderAes(){if(aesPanel.hidden)return;const seen=new Set();iconOpts=[];
+ needs.forEach(m=>{const key=m.img?'img:'+m.img:'icon:'+m.icon;if(!seen.has(key)){seen.add(key);iconOpts.push({icon:m.icon,img:m.img||null,key})}});
+ aesList.innerHTML=needs.map(n=>{const open=pickId===n.id,cur=n.img?'img:'+n.img:'icon:'+n.icon;
+  return`<div class="aesitem" data-id="${esc(n.id)}"><div class="aesrow"><button class="badge pickbtn" type="button" data-act="pick" aria-expanded="${open}" aria-label="Change icon for ${esc(n.name)}">${iconHtml(n)}</button><span class="name">${esc(n.name)}</span></div>${open?`<div class="iconpick">${iconOpts.map((o,i)=>`<button class="iconopt${o.key===cur?' on':''}" type="button" data-act="seticon" data-idx="${i}" aria-label="Use this icon">${o.img?`<img src="${esc(o.img)}" alt="">`:`<svg viewBox="0 0 24 24">${ICONS[o.icon]||ICONS.leaf}</svg>`}</button>`).join('')}<label class="filebtn small">Upload own<input type="file" accept="image/*"></label><button class="small" type="button" data-act="noimg">Default</button></div>`:''}</div>`}).join('')||'<p class="tip">Add a need first.</p>'}
+aesBtn.onclick=()=>{const open=aesPanel.hidden;aesPanel.hidden=!open;aesBtn.setAttribute('aria-expanded',open);aesBtn.textContent=open?'Close aesthetics':'Aesthetics';renderAes()};
+aesPanel.addEventListener('change',e=>{const inp=e.target;if(inp.type!=='file')return;const n=needs.find(x=>x.id===inp.closest('.aesitem').dataset.id),file=inp.files[0];inp.value='';if(!n||!file)return;
+ const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const S=96,c=document.createElement('canvas');c.width=c.height=S;const k=Math.min(S/im.width,S/im.height),w=im.width*k,h=im.height*k;
+  c.getContext('2d').drawImage(im,(S-w)/2,(S-h)/2,w,h);URL.revokeObjectURL(u);n.img=c.toDataURL('image/png');save();render();renderAes();toast(n.name+' icon updated',false)};
+ im.onerror=()=>toast('That image could not be opened',false);im.src=u});
+aesPanel.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act;const id=b.closest('.aesitem')?.dataset.id;const n=needs.find(x=>x.id===id);
+ if(act==='pick'){pickId=pickId===id?null:id;renderAes();return}
+ if(!n)return;
+ if(act==='seticon'){const o=iconOpts[+b.dataset.idx];if(!o)return;n.icon=o.icon;if(o.img)n.img=o.img;else delete n.img;save();render();renderAes()}
+ if(act==='noimg'){delete n.img;save();render();renderAes()}});
 
 /* backup and restore */
 const getPhoto=()=>{try{return localStorage.getItem(PKEY)}catch(e){return null}};
@@ -335,35 +374,25 @@ function clean(d){
  if(!d||typeof d!=='object'||!Array.isArray(d.needs))throw new Error('bad');
  const seen=new Set();const out=d.needs.filter(n=>n&&typeof n==='object').map((n,i)=>{let id=typeof n.id==='string'&&n.id?n.id.slice(0,40):'n'+Date.now()+i;
   if(seen.has(id))id+='-'+i;seen.add(id);const h=+n.hours,l=+n.last;
-  return{id,name:String(n.name??'Need').slice(0,24)||'Need',icon:ICONS[n.icon]?n.icon:'leaf',hours:h>0&&h<100000?h:24,last:isFinite(l)?l:Date.now()}});
+  return{id,name:String(n.name??'Need').slice(0,24)||'Need',icon:ICONS[n.icon]?n.icon:'leaf',hours:h>0&&h<100000?h:24,last:isFinite(l)?l:Date.now(),...(typeof n.img==='string'&&n.img.startsWith('data:image/')?{img:n.img}:{})}});
  const st=d.settings&&typeof d.settings==='object'?d.settings:{};const o=+st.o;
  return{needs:out,settings:{o:o>=.3&&o<=1?o:.82,title:typeof st.title==='string'&&st.title.trim()?st.title.trim().slice(0,40):'My needs garden'},
-  photo:typeof d.photo==='string'&&d.photo.startsWith('data:image/')?d.photo:null}}
+  photo:null}}
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
 document.getElementById('importFile').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
  const r=new FileReader();r.onload=()=>{let d;try{d=clean(JSON.parse(r.result))}catch(_){toast('That file is not a Needs Garden backup',false);return}
-  const before={needs:JSON.stringify(needs),settings:JSON.stringify(settings),photo:getPhoto()};
+  const before={needs:JSON.stringify(needs),settings:JSON.stringify(settings)};
   needs=d.needs;settings=d.settings;openIds=new Set();save();saveS();
-  try{if(d.photo)localStorage.setItem(PKEY,d.photo);else localStorage.removeItem(PKEY)}catch(_){}
-  applySettings();applyBg();render(true);
-  toast('Backup restored: '+needs.length+' needs',true,()=>{needs=JSON.parse(before.needs);settings=JSON.parse(before.settings);save();saveS();
-   try{if(before.photo)localStorage.setItem(PKEY,before.photo);else localStorage.removeItem(PKEY)}catch(_){}applySettings();applyBg();render(true)})};
+  applySettings();applyBg();render(true);renderAes();
+  toast('Backup restored: '+needs.length+' needs',true,()=>{needs=JSON.parse(before.needs);settings=JSON.parse(before.settings);save();saveS();applySettings();applyBg();render(true);renderAes()})};
  r.onerror=()=>toast('That file could not be read',false);r.readAsText(file)});
+
+document.getElementById('saveBtn').onclick=()=>{const ok=put(KEY,needs)&&put(SKEY,settings);toast(ok?'Settings saved':'Could not save – storage may be full',false);setPanel.hidden=true;setBtn.setAttribute('aria-expanded','false');setBtn.textContent='Settings'};
 window.addEventListener('pagehide',()=>{save();saveS()});
 
 applyBg();render();
-     document.getElementById('saveBtn').onclick=()=>{const ok=put(KEY,needs)&&put(SKEY,settings);toast(ok?'Settings saved':'Could not save – storage may be full',false);setPanel.hidden=true;setBtn.setAttribute('aria-expanded','false');setBtn.textContent='Settings'};
 try{localStorage.removeItem(PKEY)}catch(e){}
-const setBtn=document.getElementById('settingsBtn'),setPanel=document.getElementById('settingsPanel');
-setBtn.onclick=()=>{const open=setPanel.hidden;setPanel.hidden=!open;setBtn.setAttribute('aria-expanded',open);setBtn.textContent=open?'Close settings':'Settings';if(open)setPanel.scrollIntoView({behavior:'smooth',block:'start'})};
-const aesBtn=document.getElementById('aesBtn'),aesPanel=document.getElementById('aesPanel');
-function renderAes(){if(aesPanel.hidden)return;aesPanel.innerHTML=needs.map(n=>`<div class="aesrow" data-id="${esc(n.id)}"><span class="badge">${n.img?`<img src="${esc(n.img)}" alt="">`:`<svg viewBox="0 0 24 24">${ICONS[n.icon]||ICONS.leaf}</svg>`}</span><span class="name">${esc(n.name)}</span><select data-f="icon" aria-label="Icon for ${esc(n.name)}">${Object.keys(ICONS).map(k=>`<option value="${k}"${k===n.icon?' selected':''}>${k}</option>`).join('')}</select><label class="filebtn small">Upload icon<input type="file" accept="image/*"></label>${n.img?'<button class="small" type="button" data-act="noimg">Built-in</button>':''}</div>`).join('')||'<p class="tip">Add a need first.</p>'}
-aesBtn.onclick=()=>{const open=aesPanel.hidden;aesPanel.hidden=!open;aesBtn.setAttribute('aria-expanded',open);aesBtn.textContent=open?'Close aesthetics':'Aesthetics';renderAes()};
-aesPanel.addEventListener('change',e=>{const inp=e.target;if(inp.dataset.f==='icon'){const n=needs.find(x=>x.id===inp.closest('.aesrow').dataset.id);if(n){n.icon=inp.value;delete n.img;save();render();renderAes()}return}if(inp.type!=='file')return;
-const n=needs.find(x=>x.id===inp.closest('.aesrow').dataset.id),file=inp.files[0];inp.value='';if(!n||!file)return;
- const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const S=96,c=document.createElement('canvas');c.width=c.height=S;const k=Math.min(S/im.width,S/im.height),w=im.width*k,h=im.height*k;
-  c.getContext('2d').drawImage(im,(S-w)/2,(S-h)/2,w,h);URL.revokeObjectURL(u);n.img=c.toDataURL('image/png');save();render();renderAes();toast(n.name+' icon updated',false)};
- im.onerror=()=>toast('That image could not be opened',false);im.src=u});
-aesPanel.addEventListener('click',e=>{const b=e.target.closest('[data-act=noimg]');if(!b)return;const n=needs.find(x=>x.id===b.closest('.aesrow').dataset.id);if(n){delete n.img;save();render();renderAes()}});
+
 setInterval(()=>{if(!openIds.size&&!dragging)render();else hud()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!openIds.size&&!dragging)render()});
 }
