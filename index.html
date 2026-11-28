@@ -55,7 +55,6 @@ h1{font:700 clamp(24px,6vw,32px)/1.1 Fredoka,Nunito,sans-serif;margin:0;text-sha
 .potframe{width:140px;height:140px;background:none;border:0;box-shadow:none;overflow:visible}
 #pot{display:block;width:100%;height:100%;object-fit:contain;}
 .bubble{position:relative;background:var(--cream);color:#4a2f1d;border:3px solid var(--wood);border-radius:16px;padding:8px 12px;font:600 18px/1.25 Fredoka,Nunito,sans-serif}
-.bubble::before{content:"";position:absolute;left:-12px;top:22px;border:8px solid transparent;border-right-color:var(--wood)}
 .stats{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .chip{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--parch2);border:2px solid var(--woodL);white-space:nowrap}
 .titleedit{grid-column:1/-1;display:none;gap:8px;flex-wrap:wrap}
@@ -120,7 +119,7 @@ footer{text-align:center;font:600 14px Fredoka,Nunito,sans-serif;color:var(--cre
 @media(max-width:480px){.hud{grid-template-columns:90px minmax(0,1fr)}.potframe{width:120px;height:120px}}
 @media(prefers-reduced-motion:reduce){.fill.anim,.need,.knob{transition:none!important}}
 .settings{padding:52px 24px 24px!important;gap:14px;overflow-wrap:anywhere}
-.hud{align-items:end;padding-bottom:0;margin-bottom:-22px}#pot{object-position:center bottom}
+.hud{align-items:end;padding-bottom:0;margin-bottom:-22px}#pot{object-position:center bottom;transform:translateY(-2px)}
 body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-family:Mali,system-ui,sans-serif!important}
 .needs{padding:0}
 .hint{margin:14px 0 0;padding:8px 14px;border-radius:12px;background:color-mix(in srgb,var(--parch) 80%,transparent);border:2px solid var(--woodL);color:var(--ink)}
