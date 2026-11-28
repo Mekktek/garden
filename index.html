@@ -122,6 +122,8 @@ footer{text-align:center;font:600 14px Fredoka,Nunito,sans-serif;color:var(--cre
 .settings{padding:52px 24px 24px!important;gap:14px;overflow-wrap:anywhere}
 .hud{align-items:end;padding-bottom:0;margin-bottom:-22px}#pot{object-position:center bottom}
 body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-family:Mali,system-ui,sans-serif!important}
+.needs{padding:0}
+.hint{margin:14px 0 0;padding:8px 14px;border-radius:12px;background:color-mix(in srgb,var(--parch) 80%,transparent);border:2px solid var(--woodL);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -139,10 +141,9 @@ body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-f
     <div class="titleedit" id="titleEdit"><input id="titleInput" type="text" maxlength="40" aria-label="Garden title"><button id="titleDone" class="go" type="button">Save</button></div>
   </section>
 
-  <section class="panel needs" aria-labelledby="needsTab">
-    <div class="tab" id="needsTab">Needs</div>
-    <p class="hint">Hold a bar, then slide to set it · tap + to fill · long-press to edit</p>
+<section class="needs" aria-label="Needs">
     <ul id="list"></ul>
+       <p class="hint">Hold a bar, then slide to set it · tap + to fill · long-press to edit</p>
     <div class="actions">
       <button id="all" class="go" type="button">Fill all</button>
       <button id="settingsBtn" type="button" aria-expanded="false" aria-controls="settingsPanel">Settings</button>
