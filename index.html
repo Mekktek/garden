@@ -102,6 +102,7 @@ input[type=text],input[type=number],select{font:700 16px Nunito,system-ui,sans-s
 .del{background:linear-gradient(#f3a29b,var(--berry));color:#fff;border-color:var(--berryD);box-shadow:0 4px 0 var(--berryD)}
 .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:16px}
 .settings[hidden]{display:none}
+.aes[hidden]{display:none}.aes{display:grid;gap:10px}.aesrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.aesrow .name{flex:1 1 90px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .row label{font-size:14px;color:var(--soft)}
 .row label.filebtn{color:var(--woodD);font-size:16px}.row label.filebtn.small{font-size:14px}
@@ -125,15 +126,7 @@ footer{text-align:center;font:600 14px Fredoka,Nunito,sans-serif;color:var(--cre
   <section class="panel hud" style="margin-top:22px">
     <div class="plank" id="plank"><h1 id="title">My needs garden</h1></div>
     <div class="potframe">
-      <svg id="pot" viewBox="0 0 150 170" aria-hidden="true">
-        <g id="plant" style="transform-origin:75px 118px;transition:transform .8s ease">
-          <path d="M75 118C75 92 74 70 75 48" stroke="#477a31" stroke-width="5" fill="none" stroke-linecap="round"/>
-          <path d="M75 94C60 84 50 88 45 94c12 6 22 4 30 0Z" fill="#6fae4f"/><path d="M75 80c15-10 25-6 30 0-12 6-22 4-30 0Z" fill="#6fae4f"/>
-          <g id="bloom"></g>
-        </g>
-        <path d="M44 116h62l-7 44q-1 4-5 4H56q-4 0-5-4Z" fill="#c27b56" stroke="#5b3a25" stroke-width="3"/>
-        <rect x="40" y="108" width="70" height="14" rx="4" fill="#d48b64" stroke="#5b3a25" stroke-width="3"/>
-      </svg>
+          <svg id="pot" viewBox="-2 -1 20 18" shape-rendering="crispEdges" role="img" aria-label="Your little person"></svg>
     </div>
     <div>
       <div class="bubble" id="mood">Tending to myself</div>
@@ -147,8 +140,6 @@ footer{text-align:center;font:600 14px Fredoka,Nunito,sans-serif;color:var(--cre
     <p class="hint">Hold a bar, then slide to set it · tap + to fill · long-press to edit</p>
     <ul id="list"></ul>
     <div class="actions">
-      <button id="add" type="button">Add need</button>
-      <button id="editBtn" type="button">Edit and reorder</button>
       <button id="all" class="go" type="button">Fill all</button>
       <button id="settingsBtn" type="button" aria-expanded="false" aria-controls="settingsPanel">Settings</button>
     </div>
@@ -156,6 +147,12 @@ footer{text-align:center;font:600 14px Fredoka,Nunito,sans-serif;color:var(--cre
 
   <section class="panel settings" id="settingsPanel" aria-labelledby="setTab" hidden>
     <div class="tab" id="setTab">Settings</div>
+      <div class="row">
+      <button id="add" type="button">Add need</button>
+      <button id="editBtn" type="button">Edit and reorder</button>
+      <button id="aesBtn" type="button" aria-expanded="false" aria-controls="aesPanel">Aesthetics</button>
+    </div>
+    <div id="aesPanel" class="aes" hidden></div>
     <div class="row"><label for="op">See-through</label><input id="op" type="range" min="0.3" max="1" step="0.05"><label>Solid</label></div>
     <hr class="divider">
     <div class="row">
@@ -204,7 +201,7 @@ function meadow(){let r=11;const rnd=()=>(r=(r*9301+49297)%233280)/233280;const 
  <path d="M0 500Q250 450 520 500T1000 480V1000H0Z" fill="#9cc274"/><path d="M0 640Q300 580 600 630T1000 610V1000H0Z" fill="#86b061"/>
  <path d="M380 1000Q460 820 620 700T1000 600V700Q760 760 640 860T520 1000Z" fill="#8ec5d6"/><path d="M0 790Q350 730 700 800T1000 780V1000H0Z" fill="#73a050" opacity=".7"/>${f}</svg>`}
 const bg=document.getElementById('bg');
-function applyBg(){let p=null;try{p=localStorage.getItem(PKEY)}catch(e){} if(p){bg.innerHTML='';bg.style.backgroundImage=`url("${p.replace(/"/g,'')}")`}else{bg.innerHTML='';bg.style.backgroundImage='url("background.jpg")'}}
+function applyBg(){let p=null; if(p){bg.innerHTML='';bg.style.backgroundImage=`url("${p.replace(/"/g,'')}")`}else{bg.innerHTML='';bg.style.backgroundImage='url("background.jpeg")'}}
 
 const list=document.getElementById('list');
 function render(anim){
@@ -332,6 +329,14 @@ window.addEventListener('pagehide',()=>{save();saveS()});
 applyBg();render();
 const setBtn=document.getElementById('settingsBtn'),setPanel=document.getElementById('settingsPanel');
 setBtn.onclick=()=>{const open=setPanel.hidden;setPanel.hidden=!open;setBtn.setAttribute('aria-expanded',open);setBtn.textContent=open?'Close settings':'Settings';if(open)setPanel.scrollIntoView({behavior:'smooth',block:'start'})};
+const aesBtn=document.getElementById('aesBtn'),aesPanel=document.getElementById('aesPanel');
+function renderAes(){if(aesPanel.hidden)return;aesPanel.innerHTML=needs.map(n=>`<div class="aesrow" data-id="${esc(n.id)}"><span class="badge">${n.img?`<img src="${esc(n.img)}" alt="">`:`<svg viewBox="0 0 24 24">${ICONS[n.icon]||ICONS.leaf}</svg>`}</span><span class="name">${esc(n.name)}</span><label class="filebtn small">Upload icon<input type="file" accept="image/*"></label>${n.img?'<button class="small" type="button" data-act="noimg">Built-in</button>':''}</div>`).join('')||'<p class="tip">Add a need first.</p>'}
+aesBtn.onclick=()=>{const open=aesPanel.hidden;aesPanel.hidden=!open;aesBtn.setAttribute('aria-expanded',open);aesBtn.textContent=open?'Close aesthetics':'Aesthetics';renderAes()};
+aesPanel.addEventListener('change',e=>{const inp=e.target;if(inp.type!=='file')return;const n=needs.find(x=>x.id===inp.closest('.aesrow').dataset.id),file=inp.files[0];inp.value='';if(!n||!file)return;
+ const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const S=96,c=document.createElement('canvas');c.width=c.height=S;const k=Math.min(S/im.width,S/im.height),w=im.width*k,h=im.height*k;
+  c.getContext('2d').drawImage(im,(S-w)/2,(S-h)/2,w,h);URL.revokeObjectURL(u);n.img=c.toDataURL('image/png');save();render();renderAes();toast(n.name+' icon updated',false)};
+ im.onerror=()=>toast('That image could not be opened',false);im.src=u});
+aesPanel.addEventListener('click',e=>{const b=e.target.closest('[data-act=noimg]');if(!b)return;const n=needs.find(x=>x.id===b.closest('.aesrow').dataset.id);if(n){delete n.img;save();render();renderAes()}});
 setInterval(()=>{if(!openIds.size&&!dragging)render();else hud()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!openIds.size&&!dragging)render()});
 }
