@@ -124,7 +124,7 @@ body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-f
 .needs{padding:0}
 .hint{margin:14px 0 0;padding:8px 14px;border-radius:12px;background:color-mix(in srgb,var(--parch) 80%,transparent);border:2px solid var(--woodL);color:var(--ink)}
 .pct,.meta{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-name{color:#fff8e6;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.name{color:#fff8e6;text-shadow:0 1px 2px rgba(0,0,0,.7)}
    .name{grid-column:1/4;grid-row:1}.pct{grid-column:1/4;grid-row:1;justify-self:center}.meta{grid-column:2/4;text-align:center}
 </style>
 </head>
@@ -147,7 +147,6 @@ name{color:#fff8e6;text-shadow:0 1px 2px rgba(0,0,0,.7)}
     <ul id="list"></ul>
        <p class="hint">Hold a bar, then slide to set it · tap + or − to change by 10 · long-press to edit</p>
     <div class="actions">
-      <button id="all" class="go" type="button">Fill all</button>
       <button id="settingsBtn" type="button" aria-expanded="false" aria-controls="settingsPanel">Settings</button>
     </div>
   </section>
@@ -227,7 +226,6 @@ function render(anim){
   <div class="edit">
    <input type="text" value="${esc(n.name)}" data-f="name" aria-label="Name" maxlength="24">
    <label>Full to empty in <input type="number" min="0.5" step="0.5" value="${n.hours}" data-f="hours" aria-label="Hours from full to empty"> h</label>
-   <select data-f="icon" aria-label="Icon">${Object.keys(ICONS).map(k=>`<option value="${k}"${k===n.icon?' selected':''}>${k}</option>`).join('')}</select>
    <button class="del" type="button" data-act="del">Remove</button><button class="go" type="button" data-act="close">Done</button>
   </div></li>`}).join('');
  hud();
@@ -319,7 +317,6 @@ const editBtn=document.getElementById('editBtn');
 editBtn.onclick=()=>{const allOpen=needs.length&&needs.every(n=>openIds.has(n.id));openIds=allOpen?new Set():new Set(needs.map(n=>n.id));editBtn.textContent=allOpen?'Edit and reorder':'Done editing';render()};
 document.getElementById('add').onclick=()=>{const id='n'+Date.now();needs.push({id,name:'New need',icon:'leaf',hours:24,last:Date.now()});openIds.add(id);save();render();
  const inp=list.lastElementChild.querySelector('input');if(inp){inp.focus();inp.select()}};
-document.getElementById('all').onclick=()=>{undoState=JSON.stringify(needs);const t=Date.now();needs.forEach(n=>n.last=t);save();render(true);toast('Everything filled')};
 document.getElementById('undo').onclick=()=>{if(undoFn){undoFn();undoFn=null}else if(undoState){needs=JSON.parse(undoState);undoState=null;save();render(true)}document.getElementById('toast').style.display='none'};
 
 const op=document.getElementById('op'),setO=v=>document.documentElement.style.setProperty('--o',v);
@@ -354,14 +351,15 @@ document.getElementById('importFile').addEventListener('change',e=>{const file=e
 window.addEventListener('pagehide',()=>{save();saveS()});
 
 applyBg();render();
-      document.getElementById('saveBtn').onclick=()=>{const ok=put(KEY,needs)&&put(SKEY,settings);toast(ok?'Settings saved':'Could not save – storage may be full',false)};
+     document.getElementById('saveBtn').onclick=()=>{const ok=put(KEY,needs)&&put(SKEY,settings);toast(ok?'Settings saved':'Could not save – storage may be full',false);setPanel.hidden=true;setBtn.setAttribute('aria-expanded','false');setBtn.textContent='Settings'};
 try{localStorage.removeItem(PKEY)}catch(e){}
 const setBtn=document.getElementById('settingsBtn'),setPanel=document.getElementById('settingsPanel');
 setBtn.onclick=()=>{const open=setPanel.hidden;setPanel.hidden=!open;setBtn.setAttribute('aria-expanded',open);setBtn.textContent=open?'Close settings':'Settings';if(open)setPanel.scrollIntoView({behavior:'smooth',block:'start'})};
 const aesBtn=document.getElementById('aesBtn'),aesPanel=document.getElementById('aesPanel');
-function renderAes(){if(aesPanel.hidden)return;aesPanel.innerHTML=needs.map(n=>`<div class="aesrow" data-id="${esc(n.id)}"><span class="badge">${n.img?`<img src="${esc(n.img)}" alt="">`:`<svg viewBox="0 0 24 24">${ICONS[n.icon]||ICONS.leaf}</svg>`}</span><span class="name">${esc(n.name)}</span><label class="filebtn small">Upload icon<input type="file" accept="image/*"></label>${n.img?'<button class="small" type="button" data-act="noimg">Built-in</button>':''}</div>`).join('')||'<p class="tip">Add a need first.</p>'}
+function renderAes(){if(aesPanel.hidden)return;aesPanel.innerHTML=needs.map(n=>`<div class="aesrow" data-id="${esc(n.id)}"><span class="badge">${n.img?`<img src="${esc(n.img)}" alt="">`:`<svg viewBox="0 0 24 24">${ICONS[n.icon]||ICONS.leaf}</svg>`}</span><span class="name">${esc(n.name)}</span><select data-f="icon" aria-label="Icon for ${esc(n.name)}">${Object.keys(ICONS).map(k=>`<option value="${k}"${k===n.icon?' selected':''}>${k}</option>`).join('')}</select><label class="filebtn small">Upload icon<input type="file" accept="image/*"></label>${n.img?'<button class="small" type="button" data-act="noimg">Built-in</button>':''}</div>`).join('')||'<p class="tip">Add a need first.</p>'}
 aesBtn.onclick=()=>{const open=aesPanel.hidden;aesPanel.hidden=!open;aesBtn.setAttribute('aria-expanded',open);aesBtn.textContent=open?'Close aesthetics':'Aesthetics';renderAes()};
-aesPanel.addEventListener('change',e=>{const inp=e.target;if(inp.type!=='file')return;const n=needs.find(x=>x.id===inp.closest('.aesrow').dataset.id),file=inp.files[0];inp.value='';if(!n||!file)return;
+aesPanel.addEventListener('change',e=>{cconst inp=e.target;if(inp.dataset.f==='icon'){const n=needs.find(x=>x.id===inp.closest('.aesrow').dataset.id);if(n){n.icon=inp.value;delete n.img;save();render();renderAes()}return}if(inp.type!=='file')return;
+n=needs.find(x=>x.id===inp.closest('.aesrow').dataset.id),file=inp.files[0];inp.value='';if(!n||!file)return;
  const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const S=96,c=document.createElement('canvas');c.width=c.height=S;const k=Math.min(S/im.width,S/im.height),w=im.width*k,h=im.height*k;
   c.getContext('2d').drawImage(im,(S-w)/2,(S-h)/2,w,h);URL.revokeObjectURL(u);n.img=c.toDataURL('image/png');save();render();renderAes();toast(n.name+' icon updated',false)};
  im.onerror=()=>toast('That image could not be opened',false);im.src=u});
