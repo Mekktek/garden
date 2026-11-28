@@ -155,11 +155,6 @@ footer{text-align:center;font:600 14px Fredoka,Nunito,sans-serif;color:var(--cre
   <section class="panel settings" aria-labelledby="setTab">
     <div class="tab" id="setTab">Settings</div>
     <div class="row"><label for="op">See-through</label><input id="op" type="range" min="0.3" max="1" step="0.05"><label>Solid</label></div>
-    <div class="row">
-      <label class="filebtn">Choose background<input id="photo" type="file" accept="image/*"></label>
-      <button id="clearPhoto" type="button">Default meadow</button>
-    </div>
-    <p class="tip">Your background stays on this phone and is never uploaded.</p>
     <hr class="divider">
     <div class="row">
       <button id="exportBtn" class="small" type="button">Export data</button>
@@ -297,13 +292,6 @@ document.getElementById('undo').onclick=()=>{if(undoFn){undoFn();undoFn=null}els
 
 const op=document.getElementById('op'),setO=v=>document.documentElement.style.setProperty('--o',v);
 op.value=settings.o;setO(settings.o);op.addEventListener('input',()=>{settings.o=+op.value;setO(op.value);saveS()});
-document.getElementById('photo').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const img=new Image(),url=URL.createObjectURL(file);
- img.onload=()=>{const max=1600,s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);let data=c.toDataURL('image/jpeg',.75),ok=true;
-  try{localStorage.setItem(PKEY,data)}catch(_){try{data=c.toDataURL('image/jpeg',.5);localStorage.setItem(PKEY,data)}catch(__){ok=false}}
-  if(ok)applyBg();else{bg.innerHTML='';bg.style.backgroundImage=`url("${data}")`;toast('Image too large to keep; it will reset next visit',false)}};
- img.onerror=()=>toast('That file could not be opened',false);img.src=url;e.target.value=''});
-document.getElementById('clearPhoto').onclick=()=>{try{localStorage.removeItem(PKEY)}catch(_){}applyBg()};
 
 /* backup and restore */
 const getPhoto=()=>{try{return localStorage.getItem(PKEY)}catch(e){return null}};
