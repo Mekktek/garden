@@ -48,11 +48,12 @@ background:color-mix(in srgb,var(--parch) calc(var(--o)*100%),transparent);
 box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--parch2) calc(var(--o)*100%),transparent),0 5px 0 var(--woodD),0 10px 20px rgba(40,25,10,.25)}
 .wrap{max-width:640px;margin:0 auto;padding:18px max(4vw,12px) calc(40px + env(safe-area-inset-bottom));display:grid;gap:18px}
 .hud{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:center;padding:14px}
+   .hud{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .plank{grid-column:1/-1;margin:-30px auto 0;padding:6px 22px;border-radius:12px;background:linear-gradient(var(--woodL),var(--wood));
 border:3px solid var(--woodD);box-shadow:0 4px 0 var(--woodD);color:var(--cream);text-align:center;cursor:default;-webkit-user-select:none;user-select:none}
 h1{font:700 clamp(24px,6vw,32px)/1.1 Fredoka,Nunito,sans-serif;margin:0;text-shadow:0 2px 0 var(--woodD);text-wrap:balance}
-.potframe{width:118px;height:118px;border-radius:50%;border:4px solid var(--wood);background:radial-gradient(#fff6dc,#ecd9a8);box-shadow:0 4px 0 var(--woodD);overflow:hidden}
-#pot{display:block;width:100%;height:100%;object-fit:contain;padding:8px;}
+.potframe{width:140px;height:140px;background:none;border:0;box-shadow:none;overflow:visible}
+#pot{display:block;width:100%;height:100%;object-fit:contain;}
 .bubble{position:relative;background:var(--cream);color:#4a2f1d;border:3px solid var(--wood);border-radius:16px;padding:8px 12px;font:600 18px/1.25 Fredoka,Nunito,sans-serif}
 .bubble::before{content:"";position:absolute;left:-12px;top:22px;border:8px solid transparent;border-right-color:var(--wood)}
 .stats{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
@@ -64,7 +65,7 @@ h1{font:700 clamp(24px,6vw,32px)/1.1 Fredoka,Nunito,sans-serif;margin:0;text-sha
 padding:4px 22px 6px;border-radius:0 0 14px 14px;box-shadow:0 3px 0 var(--woodD)}
 .hint{text-align:center;font-size:13px;color:var(--soft);margin:0 0 10px}
 #list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.need{border-radius:14px;padding:10px 10px 10px 8px;background:color-mix(in srgb,var(--parch2) calc(var(--o)*90%),transparent);border:2px solid color-mix(in srgb,var(--woodL) 70%,transparent);
+.need{border-radius:14px;padding:10px 10px 10px 8px;background:color-mix(in srgb,var(--parch2) calc(var(--o)*60%),transparent);border:2px solid color-mix(in srgb,var(--woodL) 70%,transparent);
 display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:4px 10px;align-items:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .15s}
 .need.pressing{transform:scale(.98)}
 .badge{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(#fff6dc,#ead398);border:3px solid var(--wood);box-shadow:0 3px 0 var(--woodD);color:var(--woodD);grid-row:span 2}
@@ -116,8 +117,9 @@ border-radius:16px;padding:6px 6px 6px 14px;display:none;align-items:center;gap:
 #toast button{min-height:36px}
 .empty{text-align:center;padding:24px 0;color:var(--soft)}
 footer{text-align:center;font:600 14px Fredoka,Nunito,sans-serif;color:var(--cream);text-shadow:0 1px 3px rgba(0,0,0,.6)}
-@media(max-width:480px){.hud{grid-template-columns:90px minmax(0,1fr)}.potframe{width:90px;height:90px}}
+@media(max-width:480px){.hud{grid-template-columns:90px minmax(0,1fr)}.potframe{width:120px;height:120px}}
 @media(prefers-reduced-motion:reduce){.fill.anim,.need,.knob{transition:none!important}}
+.settings{padding:52px 24px 24px!important;gap:14px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -224,9 +226,17 @@ function render(anim){
   </div></li>`}).join('');
  hud();
 }
-const MOODS={happy:'happy.png',okay:'okay.png',tired:'tired.png',sad:'sad.png'};
-function drawPerson(avg){const k=avg>75?'happy':avg>45?'okay':avg>25?'tired':'sad';const el=document.getElementById('pot');
- if(el.dataset.k!==k){el.src=MOODS[k];el.dataset.k=k;el.alt='Feeling '+k}}
+const MOODS={happy:'happy.png',okay:'okay.png',sad:'sad.png',tired:'tired.png',thirsty:'thirsty.png',hangry:'hangry.png',social:'social.png',smelly:'smelly.png'};
+const lv=names=>{const n=needs.find(x=>names.includes(x.name.trim().toLowerCase()));return n?level(n):null};
+const under=(names,t)=>{const v=lv(names);return v!==null&&v<t};
+function drawPerson(avg){let k;
+ if(under(['food','hunger','meal','meals'],30))k='hangry';
+ else if(under(['water','thirst','hydration'],40))k='thirsty';
+ else if(under(['sleep','energy','rest'],40))k='tired';
+ else if(under(['hygiene'],30))k='smelly';
+ else if((lv(['social'])??0)>=75)k='social';
+ else k=avg>75?'happy':avg>40?'okay':'sad';
+ const el=document.getElementById('pot');if(el.dataset.k!==k){el.src=MOODS[k];el.dataset.k=k;el.alt='Feeling '+k}}
    function hud(){
   const avg=needs.length?needs.reduce((a,n)=>a+level(n),0)/needs.length:0;
  drawPerson(avg);
