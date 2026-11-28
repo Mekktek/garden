@@ -125,6 +125,7 @@ body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-f
 .needs{padding:0}
 .hint{margin:14px 0 0;padding:8px 14px;border-radius:12px;background:color-mix(in srgb,var(--parch) 80%,transparent);border:2px solid var(--woodL);color:var(--ink)}
 .pct,.meta{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.name{color:#4a2f1d;text-shadow:0 1px 0 rgba(255,255,255,.5)}
 </style>
 </head>
 <body>
@@ -157,6 +158,7 @@ body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-f
       <button id="add" type="button">Add need</button>
       <button id="editBtn" type="button">Edit and reorder</button>
       <button id="aesBtn" type="button" aria-expanded="false" aria-controls="aesPanel">Aesthetics</button>
+      <button id="saveBtn" class="go" type="button">Save settings</button>
     </div>
     <div id="aesPanel" class="aes" hidden></div>
     <div class="row"><label for="op">See-through</label><input id="op" type="range" min="0.3" max="1" step="0.05"><label>Solid</label></div>
@@ -193,7 +195,7 @@ const get=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f}ca
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 let undoFn=null,needs=get(KEY,null),settings=Object.assign({o:.82,title:'My needs garden'},get(SKEY,{})),undoState=null,toastTimer,openIds=new Set(),dragging=null;
 if(!Array.isArray(needs)||!needs.length){const now=Date.now();needs=DEFAULTS.map((n,i)=>({...n,id:'n'+i,last:now-n.hours*36e5*.3}))}
-const save=()=>put(KEY,needs),saveS=()=>put(SKEY,settings);
+const save=()=>{if(!put(KEY,needs))toast('Could not save – phone storage may be full',false)},saveS=()=>{if(!put(SKEY,settings))toast('Could not save settings',false)};
 const level=n=>Math.max(0,Math.min(100,100-(Date.now()-n.last)/(n.hours*36e5)*100));
 const setLevel=(n,p)=>{n.last=Date.now()-(100-p)/100*n.hours*36e5};
 const tone=p=>p>60?['var(--leaf)','var(--leafD)']:p>30?['var(--honey)','var(--honeyD)']:['var(--berry)','var(--berryD)'];
@@ -240,12 +242,21 @@ function drawPerson(avg){let k;
  else if(under(['hygiene'],30))k='smelly';
  else if((lv(['social'])??0)>=75)k='social';
  else k=avg>75?'happy':avg>40?'okay':'sad';
- const el=document.getElementById('pot');if(el.dataset.k!==k){el.src=MOODS[k];el.dataset.k=k;el.alt='Feeling '+k}}
+ const el=document.getElementById('pot');if(el.dataset.k!==k){el.src=MOODS[k];el.dataset.k=k;el.alt='Feeling '+k}return k}
    function hud(){
   const avg=needs.length?needs.reduce((a,n)=>a+level(n),0)/needs.length:0;
- drawPerson(avg);
+ const k=drawPerson(avg);
  const low=needs.filter(n=>level(n)<30).map(n=>n.name);
- document.getElementById('mood').textContent=!needs.length?'An empty little pot...':avg>75?'Feeling cosy and bright!':low.length?'Could really use some '+low.slice(0,2).join(' and ').toLowerCase():avg>45?'Doing alright today':'A little wilted...';
+const SAY={
+  happy:'Ready for adventure!',
+  okay:'Pottering along nicely.',
+  sad:'Feeling a bit low… be gentle with me.',
+  tired:'So sleepy… is it bedtime yet?',
+  thirsty:'Water... please!',
+  hangry:'FEED. ME. Now.',
+  social:'Too much people-ing. Alone time.',
+  smelly:'Even the flies are judging me…'};
+ document.getElementById('mood').textContent=!needs.length?'Add a need and say hello!':SAY[k];
  document.getElementById('avgChip').textContent='Average '+Math.round(avg)+'%';
  document.getElementById('lowChip').textContent=low.length+' running low';
 }
@@ -342,6 +353,8 @@ document.getElementById('importFile').addEventListener('change',e=>{const file=e
 window.addEventListener('pagehide',()=>{save();saveS()});
 
 applyBg();render();
+      document.getElementById('saveBtn').onclick=()=>{const ok=put(KEY,needs)&&put(SKEY,settings);toast(ok?'Settings saved':'Could not save – storage may be full',false)};
+try{localStorage.removeItem(PKEY)}catch(e){}
 const setBtn=document.getElementById('settingsBtn'),setPanel=document.getElementById('settingsPanel');
 setBtn.onclick=()=>{const open=setPanel.hidden;setPanel.hidden=!open;setBtn.setAttribute('aria-expanded',open);setBtn.textContent=open?'Close settings':'Settings';if(open)setPanel.scrollIntoView({behavior:'smooth',block:'start'})};
 const aesBtn=document.getElementById('aesBtn'),aesPanel=document.getElementById('aesPanel');
