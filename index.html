@@ -24,7 +24,7 @@ icons:[{src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAMAAABlApw1A
 var l=document.createElement('link');l.rel='manifest';l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(m));document.head.appendChild(l)}catch(e){}})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: cozy life-sim game, warm and playful, never loud
    IDEA: the needs panel of a cosy farming game, wooden frames on parchment over a forest map
@@ -120,6 +120,8 @@ footer{text-align:center;font:600 14px Fredoka,Nunito,sans-serif;color:var(--cre
 @media(max-width:480px){.hud{grid-template-columns:90px minmax(0,1fr)}.potframe{width:120px;height:120px}}
 @media(prefers-reduced-motion:reduce){.fill.anim,.need,.knob{transition:none!important}}
 .settings{padding:52px 24px 24px!important;gap:14px;overflow-wrap:anywhere}
+.hud{align-items:end;padding-bottom:0;margin-bottom:-22px}#pot{object-position:center bottom}
+body,button,input,select,.filebtn,h1,.name,.pct,.bubble,.tab,.chip,#toast{font-family:Mali,system-ui,sans-serif!important}
 </style>
 </head>
 <body>
@@ -217,7 +219,7 @@ function render(anim){
    <button class="plus go" type="button" data-act="fill" aria-label="Fill ${esc(n.name)}">+</button>
    <span class="order"><button type="button" data-act="up" aria-label="Move ${esc(n.name)} up"${i===0?' disabled':''}>${UP}</button><button type="button" data-act="down" aria-label="Move ${esc(n.name)} down"${i===needs.length-1?' disabled':''}>${DOWN}</button></span>
   </div>
-  <span class="meta">Topped up ${ago(n)} · ${until(n)}</span>
+<span class="meta">${until(n)}</span>
   <div class="edit">
    <input type="text" value="${esc(n.name)}" data-f="name" aria-label="Name" maxlength="24">
    <label>Full to empty in <input type="number" min="0.5" step="0.5" value="${n.hours}" data-f="hours" aria-label="Hours from full to empty"> h</label>
